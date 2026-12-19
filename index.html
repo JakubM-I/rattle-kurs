@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rattle: mini kurs</title>
+<meta name="description" content="Mini kurs języka Rattle po polsku: od podstaw Rusta dla programistów JS/TS, przez kontrakty i dowody, po zaawansowane techniki.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<button class="menu-btn" type="button">☰ Spis lekcji</button>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">Rt</div>
+    <h1>Rattle <small>mini kurs dla programistów JS/TS</small></h1>
+  </div>
+  <div class="progress">
+    <div class="progress-bar"><span></span></div>
+    <div class="progress-label"></div>
+  </div>
+  <nav class="nav"></nav>
+  <p style="margin-top:24px"><button class="btn reset-progress" type="button" style="font-size:13px">Wyzeruj postęp</button></p>
+</aside>
+
+<main class="content">
+
+<!-- ===================================================== 0 -->
+<section class="lesson" id="start" data-part="Start" data-title="Witaj w kursie">
+  <div class="eyebrow">Lekcja 0</div>
+  <h2>Witaj w kursie Rattle</h2>
+  <p class="lead">Rattle to eksperymentalny język od Anthropic, w którym program razem z kodem dostaje <strong>dowód matematyczny</strong>, że działa poprawnie. Ten kurs prowadzi od zera, nawet jeśli dotąd pisałeś tylko w JavaScripcie lub TypeScripcie.</p>
+
+  <h3>Dla kogo jest ten kurs?</h3>
+  <p>Dla osób, które znają JS/TS, ale <strong>nie znają Rusta</strong>. Rattle bierze z Rusta prawie całą składnię i model pamięci, więc zaczniemy od krótkiego wprowadzenia do Rusta z porównaniami do TypeScriptu. Potem przejdziemy do tego, co w Rattle jest naprawdę nowe: kontraktów i dowodów.</p>
+
+  <h3>Mapa kursu</h3>
+  <div class="cards">
+    <div class="card"><h4>Część I: Rust dla JS/TS</h4><p>Zmienne i typy, struktury i enumy, własność i pożyczanie, traity i generyki.</p></div>
+    <div class="card"><h4>Część II: Fundamenty Rattle</h4><p>Słowniczek pojęć, dialekt Rust, kontrakty, operatory i typy liniowe.</p></div>
+    <div class="card"><h4>Część III: Dowody</h4><p>AnTT w pigułce, pierwszy dowód, pętle z niezmiennikami.</p></div>
+    <div class="card"><h4>Część IV: Zaawansowane</h4><p>Niezmienniki typów i modele, IO i wątki, unsafe i granice zaufania, narzędzia.</p></div>
+  </div>
+
+  <h3>Jak korzystać z kursu</h3>
+  <ul>
+    <li>Lekcje czytaj po kolei. Spis po lewej pokazuje, które już ukończyłeś (postęp zapisuje się w tej przeglądarce).</li>
+    <li>W lekcjach są trzy rodzaje zadań: <strong>quizy</strong>, <strong>wskazywanie linii</strong> w kodzie i <strong>ćwiczenia pisemne</strong> z rozwiązaniem do porównania.</li>
+    <li>Ramki <span style="color:var(--accent)">„Dla programisty JS/TS”</span> tłumaczą pojęcia przez analogię do tego, co już znasz.</li>
+  </ul>
+
+  <div class="box warn">
+    <strong class="t">Ważne: kodu Rattle nie uruchomisz w przeglądarce</strong>
+    Kompilator działa tylko na Linuksie x86-64, a pierwsza kompilacja trwa kilka godzin (szczegóły w lekcji „Narzędzia i pierwszy projekt”). Ćwiczenia w tym kursie sprawdzają więc <em>zrozumienie</em>, nie kompilują kodu. Przykłady pochodzą z oficjalnego repozytorium <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> albo są na nich wzorowane.
+  </div>
+
+  <div class="box info">
+    <strong class="t">Stan na grudzień 2026</strong>
+    Rattle opublikowano 17 grudnia 2026 jako <em>research preview</em>. Dokumentacja zaznacza, że składnia kontraktów „wciąż się zmienia”. Gdy coś w kursie nie zgadza się z repozytorium, rację ma repozytorium.
+  </div>
+</section>
+
+<!-- ===================================================== 1 -->
+<section class="lesson" id="czym-jest" data-part="Start" data-title="Czym jest Rattle?">
+  <div class="eyebrow">Lekcja 1</div>
+  <h2>Czym jest Rattle?</h2>
+  <p class="lead">Rust, do którego dopisujesz, co funkcja ma robić, a kompilator dowodzi, że naprawdę to robi.</p>
+
+  <h3>Problem: testy nie wystarczą</h3>
+  <p>Test sprawdza kilka wybranych przypadków. Jeśli funkcja <code>max(3, 5)</code> zwraca <code>5</code>, wiemy tylko tyle, że działa dla tej jednej pary. Dowód formalny pokazuje, że funkcja działa dla <strong>wszystkich</strong> możliwych wejść.</p>
+  <p>Anthropic tłumaczy powstanie Rattle tak: skoro coraz więcej kodu piszą modele AI, potrzebujemy sposobu, by mieć <em>pewność</em>, że ten kod jest poprawny i bezpieczny, a nie tylko „przechodzi testy”.</p>
+
+  <div class="box js">
+    <strong class="t">Dla programisty JS/TS</strong>
+    TypeScript już robi coś podobnego w małej skali. Gdy piszesz <code>function f(x: number): string</code>, kompilator <em>dowodzi</em>, że <code>f</code> zawsze zwróci string, bez uruchamiania kodu. Rattle idzie dużo dalej: pozwala udowodnić nie tylko <em>typ</em> wyniku, ale też jego <em>znaczenie</em>, np. „wynik jest większą z dwóch liczb”.
+  </div>
+
+  <h3>Trzy cele projektu</h3>
+  <table>
+    <tr><th>Cel</th><th>Co to znaczy</th></tr>
+    <tr><td><strong>Poprawność</strong></td><td>Weryfikacja od kodu źródłowego aż po bajty pliku wykonywalnego. Bezpieczeństwo pamięci jest domyślne, a w razie potrzeby można dowodzić pełnej poprawności.</td></tr>
+    <tr><td><strong>Szybka kompilacja</strong></td><td>Celem są buildy debug 10× szybsze niż w Ruście i mniej niż 100 ms od edycji do binarki w trybie przyrostowym.</td></tr>
+    <tr><td><strong>Szybkie programy</strong></td><td>Zweryfikowany optymalizujący backend, porównywalny z LLVM O3. Rattle celuje w programowanie systemowe: jądra, sterowniki, serwery.</td></tr>
+  </table>
+
+  <h3>Jak to działa: z lotu ptaka</h3>
+  <div class="flow">
+    <div class="step"><b>Kod .rt</b>z kontraktami</div><span class="arrow">→</span>
+    <div class="step"><b>MIR</b>wewnętrzna reprezentacja</div><span class="arrow">→</span>
+    <div class="step proof"><b>Cele dowodowe</b>co trzeba udowodnić</div><span class="arrow">→</span>
+    <div class="step proof"><b>Dowody w AnTT</b>automatyczne lub ręczne</div><span class="arrow">→</span>
+    <div class="step"><b>Backend</b>zweryfikowany</div><span class="arrow">→</span>
+    <div class="step"><b>Binarka x86</b>Linux</div>
+  </div>
+  <ol>
+    <li>Piszesz kod podobny do Rusta i dodajesz do funkcji <strong>kontrakty</strong>.</li>
+    <li>Kompilator tłumaczy kod na MIR (to samo pojęcie co w Ruście) i zamienia kontrakty w listę <strong>celów dowodowych</strong>.</li>
+    <li>Proste cele (np. dotyczące pamięci) zamyka sam. Resztę zamyka taktyka albo dowód, który piszesz w języku <strong>AnTT</strong>.</li>
+    <li>Backend tłumaczy MIR na kod maszynowy i sam ma dowód, że niczego po drodze nie zepsuł.</li>
+  </ol>
+
+  <h3>Co jest w repozytorium?</h3>
+  <table>
+    <tr><th>Folder</th><th>Zawartość</th></tr>
+    <tr><td><code>rattle/</code></td><td>Język: kompilator, logika, biblioteka standardowa, przykłady</td></tr>
+    <tr><td><code>antt/</code></td><td>AnTT, czyli asystent dowodzenia (podobny do Lean lub Agdy), w którym pisze się kontrakty i dowody</td></tr>
+    <tr><td><code>x86-model/</code></td><td>Formalny model procesora x86 i Linuksa. Uruchamia się na nim prawdziwy Linux, GCC, Python, a nawet Doom.</td></tr>
+    <tr><td><code>skills/</code></td><td>Dwa „skille” dla asystentów AI, które pomagają pisać kod i dowody</td></tr>
+  </table>
+
+  <p>Przykłady w repozytorium robią wrażenie: zweryfikowany kompilator, <strong>zweryfikowany zlib</strong> szybszy od najszybszej niezweryfikowanej biblioteki w benchmarku autorów, zweryfikowany ray tracer, a w AnTT przetłumaczona niemal cała matematyczna biblioteka Mathlib z Lean.</p>
+
+  <div class="box warn">
+    <strong class="t">Status: research preview</strong>
+    Projekt nie jest utrzymywany, nie przyjmuje kontrybucji, nie przeszedł audytu bezpieczeństwa i ma znane luki. To narzędzie do nauki i badań, nie do produkcji.
+  </div>
+
+  <div class="exercise quiz" data-answer="1">
+    <div class="ex-q">Czym dowód w Rattle różni się od testu jednostkowego?</div>
+    <div class="options">
+      <button>Dowód jest szybszy do napisania niż test.</button>
+      <button>Dowód pokazuje, że własność zachodzi dla wszystkich możliwych wejść, a test sprawdza tylko wybrane przypadki.</button>
+      <button>Dowód jest uruchamiany w czasie działania programu i przerywa go w razie błędu.</button>
+      <button>Nie ma różnicy, to dwie nazwy na to samo.</button>
+    </div>
+    <div class="feedback">Test to przykład, dowód to gwarancja. Kontrakty i dowody <em>nigdy się nie wykonują</em>: są sprawdzane w czasie kompilacji.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 2 -->
+<section class="lesson" id="rust-podstawy" data-part="Część I: Rust dla JS/TS" data-title="Zmienne, typy i funkcje">
+  <div class="eyebrow">Lekcja 2 · Rust dla JS/TS</div>
+  <h2>Zmienne, typy i funkcje</h2>
+  <p class="lead">Rattle „powinien wydać się znajomy, jeśli znasz Rusta”, mówi oficjalny przewodnik. Zacznijmy więc od Rusta, krok po kroku, zawsze obok TypeScriptu.</p>
+
+  <h3>Zmienne: domyślnie niezmienne</h3>
+  <div class="compare">
+    <div><div class="cap">TypeScript</div>
+<script type="text/x-code" data-lang="ts">
+const name = "Ala";     // nie można przypisać ponownie
+let count = 0;          // można zmieniać
+count = count + 1;
+</script></div>
+    <div><div class="cap">Rust / Rattle</div>
+<script type="text/x-code" data-lang="rust">
+let name = "Ala";       // domyślnie niezmienna
+let mut count = 0;      // `mut` = zmienna
+count = count + 1;
+</script></div>
+  </div>
+  <p>W Ruście <code>let</code> działa jak <code>const</code> z TS. Żeby móc zmieniać wartość, dopisujesz <code>mut</code>.</p>
+
+  <h3>Liczby: wiele typów zamiast jednego <code>number</code></h3>
+  <p>W JS jest jeden typ <code>number</code>. Rust rozróżnia rozmiar i znak:</p>
+  <table>
+    <tr><th>Typ</th><th>Zakres</th><th>Kiedy używać</th></tr>
+    <tr><td><code>u8</code></td><td>0 – 255</td><td>bajty, małe liczby</td></tr>
+    <tr><td><code>u32</code>, <code>u64</code></td><td>0 – ok. 4 mld / 18 trylionów</td><td>liczniki, ID</td></tr>
+    <tr><td><code>i32</code>, <code>i64</code></td><td>liczby ze znakiem</td><td>wartości ujemne</td></tr>
+    <tr><td><code>usize</code></td><td>rozmiar słowa maszyny</td><td>indeksy i długości tablic</td></tr>
+    <tr><td><code>f32</code>, <code>f64</code></td><td>zmiennoprzecinkowe</td><td>to, co w JS jest <code>number</code></td></tr>
+  </table>
+  <p>Rust <strong>nie konwertuje typów automatycznie</strong>. Żeby dodać <code>u8</code> do <code>u32</code>, trzeba jawnie rzutować: <code>x as u32</code>. W Rattle ma to dodatkowe znaczenie: każde <code>as</code>, które mogłoby „obciąć” liczbę, wymaga dowodu, że wartość się zmieści.</p>
+
+  <h3>Funkcje: ostatnie wyrażenie jest wynikiem</h3>
+  <div class="compare">
+    <div><div class="cap">TypeScript</div>
+<script type="text/x-code" data-lang="ts">
+function add(a: number, b: number): number {
+  return a + b;
+}
+
+const max = (x: number, y: number) =>
+  x < y ? y : x;
+</script></div>
+    <div><div class="cap">Rust / Rattle</div>
+<script type="text/x-code" data-lang="rust">
+fn add(a: u32, b: u32) -> u32 {
+    a + b          // bez średnika = wartość zwracana
+}
+
+fn max(x: u8, y: u8) -> u8 {
+    if x < y { y } else { x }
+}
+</script></div>
+  </div>
+  <ul>
+    <li>Typ wyniku zapisuje się po strzałce <code>-&gt;</code>.</li>
+    <li>Ostatnie wyrażenie <strong>bez średnika</strong> jest wartością zwracaną. <code>return</code> istnieje, ale używa się go głównie do wcześniejszego wyjścia.</li>
+    <li><code>if</code> jest wyrażeniem, więc zastępuje operator <code>?:</code> z JS.</li>
+  </ul>
+
+  <h3>Pętle i makra</h3>
+<script type="text/x-code" data-lang="rust">
+let numbers = [3, 1, 4, 1, 5];
+for n in numbers {          // jak for...of
+    println!("liczba: {n}"); // makro, stąd wykrzyknik
+}
+
+let mut i = 0;
+while i < 10 { i += 1; }
+
+loop {                       // nieskończona pętla, wychodzi się przez break
+    break;
+}
+</script>
+  <p>Nazwa zakończona <code>!</code> (<code>println!</code>, <code>format!</code>, <code>vec!</code>) to <strong>makro</strong>, czyli kod generowany w czasie kompilacji. Na razie traktuj je jak zwykłe funkcje.</p>
+
+  <div class="exercise quiz" data-answer="2">
+    <div class="ex-q">Co zwraca ta funkcja?<br><code>fn f(x: u32) -&gt; u32 { x + 1; }</code></div>
+    <div class="options">
+      <button><code>x + 1</code></button>
+      <button><code>0</code></button>
+      <button>Nic, więc kod się nie skompiluje: średnik zamienia wyrażenie w instrukcję, a funkcja miała zwrócić <code>u32</code>.</button>
+      <button><code>undefined</code></button>
+    </div>
+    <div class="feedback">Średnik po <code>x + 1</code> sprawia, że blok kończy się „niczym” (typ <code>()</code>), a to nie jest <code>u32</code>. Kompilator zgłosi błąd i podpowie usunięcie średnika.</div>
+  </div>
+
+  <div class="exercise write">
+    <div class="ex-q">Przepisz funkcję z TypeScriptu na Rusta. Użyj typu <code>u32</code>.</div>
+<script type="text/x-code" data-lang="ts">
+function clamp(x: number, max: number): number {
+  return x > max ? max : x;
+}
+</script>
+    <textarea class="answer" placeholder="fn clamp(...) -> ... { ... }"></textarea>
+    <div class="btn-row"><button class="btn show-solution" type="button">Pokaż rozwiązanie</button></div>
+    <div class="solution">
+<script type="text/x-code" data-lang="rust">
+fn clamp(x: u32, max: u32) -> u32 {
+    if x > max { max } else { x }
+}
+</script>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 3 -->
+<section class="lesson" id="rust-typy" data-part="Część I: Rust dla JS/TS" data-title="Struktury, enumy i match">
+  <div class="eyebrow">Lekcja 3 · Rust dla JS/TS</div>
+  <h2>Struktury, enumy i <code>match</code></h2>
+  <p class="lead">Rust nie ma klas. Ma <strong>struktury</strong> (dane), <strong>enumy</strong> (warianty) i bloki <code>impl</code> (metody).</p>
+
+  <h3>Struktury i metody</h3>
+  <div class="compare">
+    <div><div class="cap">TypeScript</div>
+<script type="text/x-code" data-lang="ts">
+interface Account {
+  id: number;
+  owner: string;
+  cents: number;
+}
+
+function deposit(a: Account, c: number) {
+  a.cents += c;
+}
+</script></div>
+    <div><div class="cap">Rust / Rattle</div>
+<script type="text/x-code" data-lang="rust">
+struct Account {
+    id: u32,
+    owner: String,
+    cents: u64,
+}
+
+impl Account {
+    fn deposit(&mut self, c: u64) {
+        self.cents += c;
+    }
+}
+</script></div>
+  </div>
+  <p><code>impl Account</code> dodaje metody. Pierwszy parametr <code>&amp;mut self</code> oznacza: „ta metoda dostaje <em>zmienną pożyczkę</em> obiektu”. Co to znaczy, wyjaśni następna lekcja.</p>
+
+  <h3>Enumy, czyli unie z danymi</h3>
+  <p>Enum w Ruście to odpowiednik <strong>discriminated union</strong> z TypeScriptu. Każdy wariant może nieść własne dane. Ten przykład pochodzi z programu <code>bank</code> w repozytorium Rattle:</p>
+  <div class="compare">
+    <div><div class="cap">TypeScript</div>
+<script type="text/x-code" data-lang="ts">
+type BankError =
+  | { kind: "NoSuchAccount"; id: number }
+  | { kind: "InsufficientFunds";
+      needed: number; available: number };
+</script></div>
+    <div><div class="cap">Rust / Rattle</div>
+<script type="text/x-code" data-lang="rust">
+enum BankError {
+    NoSuchAccount(u32),
+    InsufficientFunds { needed: u64, available: u64 },
+}
+</script></div>
+  </div>
+
+  <h3><code>match</code>: switch, który niczego nie pominie</h3>
+<script type="text/x-code" data-lang="rust">
+match error {
+    BankError::NoSuchAccount(id) => println!("brak konta {id}"),
+    BankError::InsufficientFunds { needed, available } => {
+        println!("potrzeba {needed}, jest {available}")
+    }
+}
+</script>
+  <p><code>match</code> jest <strong>wyczerpujący</strong>: jeśli zapomnisz o którymś wariancie, kod się nie skompiluje. W TS osiągasz to sztuczką z typem <code>never</code>, w Ruście dostajesz to za darmo.</p>
+
+  <h3>Nie ma <code>null</code> ani wyjątków</h3>
+  <table>
+    <tr><th>W JS/TS</th><th>W Ruście / Rattle</th></tr>
+    <tr><td><code>T | null</code>, <code>T | undefined</code></td><td><code>Option&lt;T&gt;</code>: <code>Some(wartość)</code> albo <code>None</code></td></tr>
+    <tr><td><code>throw new Error()</code> / <code>try...catch</code></td><td><code>Result&lt;T, E&gt;</code>: <code>Ok(wartość)</code> albo <code>Err(błąd)</code></td></tr>
+    <tr><td><code>a?.b</code></td><td>operator <code>?</code>: „jeśli błąd, zwróć go od razu”</td></tr>
+  </table>
+<script type="text/x-code" data-lang="rust">
+fn transfer(&mut self, from: u32, to: u32, cents: u64) -> Result<(), BankError> {
+    let source = self.account_mut(from)?;   // przy Err funkcja kończy się tutaj
+    if source.cents < cents {
+        return Err(BankError::InsufficientFunds { needed: cents, available: source.cents });
+    }
+    source.cents -= cents;
+    self.account_mut(to)?.cents += cents;
+    Ok(())
+}
+</script>
+
+  <div class="exercise quiz" data-answer="3">
+    <div class="ex-q">Jak w Ruście zapisać funkcję, która może nie znaleźć użytkownika (w TS: <code>User | null</code>)?</div>
+    <div class="options">
+      <button><code>fn find(id: u32) -&gt; User?</code></button>
+      <button><code>fn find(id: u32) -&gt; User | null</code></button>
+      <button><code>fn find(id: u32) -&gt; Result&lt;User&gt;</code></button>
+      <button><code>fn find(id: u32) -&gt; Option&lt;User&gt;</code></button>
+    </div>
+    <div class="feedback"><code>Option&lt;User&gt;</code> zwraca <code>Some(user)</code> albo <code>None</code>. Kompilator zmusi wywołującego, by obsłużył oba przypadki.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 4 -->
+<section class="lesson" id="wlasnosc" data-part="Część I: Rust dla JS/TS" data-title="Własność i pożyczanie">
+  <div class="eyebrow">Lekcja 4 · Rust dla JS/TS</div>
+  <h2>Własność i pożyczanie</h2>
+  <p class="lead">To najważniejsza i najbardziej obca idea dla programisty JS. Warto ją dobrze zrozumieć, bo Rattle opiera na niej całą weryfikację pamięci.</p>
+
+  <h3>Jak to działa w JS</h3>
+  <p>W JavaScripcie obiekty są współdzielone przez referencje, a pamięć sprząta <em>garbage collector</em>:</p>
+<script type="text/x-code" data-lang="ts">
+const a = { cents: 100 };
+const b = a;        // b i a wskazują na TEN SAM obiekt
+b.cents = 0;
+console.log(a.cents); // 0, niespodzianka?
+</script>
+
+  <h3>Zasada 1: każda wartość ma jednego właściciela</h3>
+  <p>Rust nie ma garbage collectora. Każda wartość ma dokładnie jednego <strong>właściciela</strong> (zmienną). Przypisanie <strong>przenosi</strong> własność (<em>move</em>):</p>
+<script type="text/x-code" data-lang="rust">
+let a = String::from("Ala");
+let b = a;                // własność przechodzi na b
+println!("{a}");          // BŁĄD: a już niczego nie posiada
+</script>
+  <p>Gdy właściciel wychodzi z zakresu (koniec bloku <code>{ }</code>), wartość jest automatycznie zwalniana. Nie ma wycieków i nie ma „wiszących” wskaźników.</p>
+
+  <h3>Zasada 2: pożyczanie, czyli <code>&amp;</code> i <code>&amp;mut</code></h3>
+  <p>Zamiast przenosić wartość, można ją <strong>pożyczyć</strong>:</p>
+  <table>
+    <tr><th>Zapis</th><th>Nazwa</th><th>Reguła</th></tr>
+    <tr><td><code>&amp;T</code></td><td>pożyczka współdzielona</td><td>dowolnie wielu czytelników naraz, nikt nie zmienia</td></tr>
+    <tr><td><code>&amp;mut T</code></td><td>pożyczka wyłączna</td><td>dokładnie jeden piszący, nikt inny w tym czasie nie czyta</td></tr>
+  </table>
+<script type="text/x-code" data-lang="rust">
+fn total(accounts: &Vec<u64>) -> u64 { /* tylko czyta */ 0 }
+fn reset(accounts: &mut Vec<u64>) { accounts.clear(); }
+
+let mut list = vec![100, 200];
+let t = total(&list);      // pożyczam do odczytu
+reset(&mut list);          // pożyczam do zapisu
+</script>
+  <p>Regułę „wielu czytelników <em>albo</em> jeden piszący” pilnuje <strong>borrow checker</strong>. Dzięki niej w Ruście nie ma wyścigów danych ani modyfikacji kolekcji w trakcie iteracji.</p>
+
+  <div class="box js">
+    <strong class="t">Dla programisty JS/TS</strong>
+    Pomyśl o <code>&amp;T</code> jak o <code>Readonly&lt;T&gt;</code>, którego kompilator naprawdę pilnuje, i o <code>&amp;mut T</code> jak o „wyłącznym kluczu do pokoju”: dopóki go masz, nikt inny nie wejdzie.
+  </div>
+
+  <div class="box info">
+    <strong class="t">Dlaczego to ważne w Rattle?</strong>
+    Rattle używa wyniku borrow checkera, żeby <strong>automatycznie udowodnić</strong> bezpieczeństwo pamięci. Dlatego zwykły, bezpieczny kod zwykle nie wymaga od Ciebie żadnych ręcznych dowodów dotyczących pamięci. Zostają tylko dowody tego, <em>co</em> kod liczy.
+  </div>
+
+  <div class="exercise quiz" data-answer="0">
+    <div class="ex-q">Który fragment jest poprawny według borrow checkera?</div>
+    <div class="options">
+      <button><code>let r1 = &amp;v; let r2 = &amp;v; println!("{r1:?} {r2:?}");</code></button>
+      <button><code>let r1 = &amp;mut v; let r2 = &amp;mut v; r1.push(1); r2.push(2);</code></button>
+      <button><code>let r1 = &amp;v; let r2 = &amp;mut v; r2.push(1); println!("{r1:?}");</code></button>
+    </div>
+    <div class="feedback">Dwie pożyczki <code>&amp;</code> naraz są w porządku. Dwie <code>&amp;mut</code> albo <code>&amp;</code> razem z <code>&amp;mut</code> łamią regułę „wielu czytelników albo jeden piszący”.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 5 -->
+<section class="lesson" id="traity" data-part="Część I: Rust dla JS/TS" data-title="Traity, generyki i domknięcia">
+  <div class="eyebrow">Lekcja 5 · Rust dla JS/TS</div>
+  <h2>Traity, generyki i domknięcia</h2>
+  <p class="lead">Ostatnia porcja Rusta przed Rattle: interfejsy, typy generyczne i funkcje strzałkowe w wydaniu rustowym.</p>
+
+  <h3>Trait, czyli interfejs</h3>
+  <div class="compare">
+    <div><div class="cap">TypeScript</div>
+<script type="text/x-code" data-lang="ts">
+interface Score {
+  score(): number;
+}
+
+class Card implements Score {
+  constructor(public rank: number) {}
+  score() { return this.rank; }
+}
+</script></div>
+    <div><div class="cap">Rust / Rattle</div>
+<script type="text/x-code" data-lang="rust">
+trait Score {
+    fn score(&self) -> u8;
+}
+
+struct Card { rank: u8 }
+
+impl Score for Card {
+    fn score(&self) -> u8 { self.rank }
+}
+</script></div>
+  </div>
+  <p>Różnica: implementację traitu można dopisać <em>osobno</em> od definicji typu, nawet dla typów, których nie napisałeś.</p>
+
+  <h3>Generyki z ograniczeniami</h3>
+  <div class="compare">
+    <div><div class="cap">TypeScript</div>
+<script type="text/x-code" data-lang="ts">
+function best<T extends Score>(xs: T[]): T { ... }
+</script></div>
+    <div><div class="cap">Rust / Rattle</div>
+<script type="text/x-code" data-lang="rust">
+fn best<T: Score>(xs: &[T]) -> &T { ... }
+</script></div>
+  </div>
+  <p><code>T: Score</code> to <em>bound</em> (ograniczenie), odpowiednik <code>T extends Score</code>.</p>
+
+  <h3>Domknięcia i iteratory</h3>
+  <p>Funkcje strzałkowe zapisuje się z kreskami: <code>|x| x + 1</code>. Łańcuchy iteratorów działają jak metody tablic w JS. Ten przykład z repozytorium Rattle jest weryfikowany jako bezpieczny <em>bez żadnych kontraktów</em>:</p>
+  <div class="compare">
+    <div><div class="cap">TypeScript</div>
+<script type="text/x-code" data-lang="ts">
+function normalize(word: string): string {
+  return [...word]
+    .filter(c => /\p{L}/u.test(c))
+    .join("")
+    .toLowerCase();
+}
+</script></div>
+    <div><div class="cap">Rust / Rattle</div>
+<script type="text/x-code" data-lang="rust">
+fn normalize(word: &str) -> String {
+    word.chars()
+        .filter(|c| c.is_alphabetic())
+        .collect::<String>()
+        .to_lowercase()
+}
+</script></div>
+  </div>
+
+  <h3>Typy, które spotkasz najczęściej</h3>
+  <table>
+    <tr><th>Rust</th><th>Odpowiednik w JS/TS</th></tr>
+    <tr><td><code>Vec&lt;T&gt;</code></td><td><code>T[]</code>, tablica o zmiennej długości</td></tr>
+    <tr><td><code>[T; 8]</code></td><td>tablica o stałej długości 8</td></tr>
+    <tr><td><code>&amp;[T]</code></td><td>„widok” na fragment tablicy (slice)</td></tr>
+    <tr><td><code>String</code> / <code>&amp;str</code></td><td>napis posiadany / pożyczony widok napisu</td></tr>
+    <tr><td><code>Box&lt;T&gt;</code></td><td>wartość na stercie (jak każdy obiekt w JS)</td></tr>
+  </table>
+
+  <div class="exercise quiz" data-answer="1">
+    <div class="ex-q">Jak w Ruście zapisać odpowiednik <code>xs.map(x =&gt; x * 2)</code>?</div>
+    <div class="options">
+      <button><code>xs.map(x =&gt; x * 2)</code></button>
+      <button><code>xs.iter().map(|x| x * 2)</code></button>
+      <button><code>xs.map(fn(x) { x * 2 })</code></button>
+      <button><code>map(xs, x * 2)</code></button>
+    </div>
+    <div class="feedback">Najpierw tworzysz iterator (<code>.iter()</code>), potem łańcuchujesz <code>map</code>, <code>filter</code> i inne. Domknięcie ma parametry między kreskami.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 6 -->
+<section class="lesson" id="pojecia" data-part="Część II: Fundamenty Rattle" data-title="Słowniczek pojęć">
+  <div class="eyebrow">Lekcja 6 · Fundamenty</div>
+  <h2>Słowniczek: kontrakt, dowód i reszta</h2>
+  <p class="lead">Zanim zobaczymy kod, poznajmy słownictwo weryfikacji formalnej. Wróć tu, gdy jakieś słowo wyleci Ci z głowy.</p>
+
+  <h3>Analogia: umowa z klientem</h3>
+  <p>Wyobraź sobie, że funkcja to wykonawca, a kod, który ją wywołuje, to klient. <strong>Kontrakt</strong> to umowa między nimi:</p>
+  <ul>
+    <li><strong>Warunek wstępny</strong> (<code>requires</code>): co klient musi zapewnić, np. „indeks mieści się w tablicy”.</li>
+    <li><strong>Warunek końcowy</strong> (<code>ensures</code>): co wykonawca gwarantuje w zamian, np. „zwracam element spod tego indeksu”.</li>
+  </ul>
+  <p>Różnica wobec zwykłej umowy: <strong>kompilator sprawdza, czy obie strony dotrzymały słowa</strong>, zanim program w ogóle powstanie.</p>
+
+  <h3>Najważniejsze pojęcia</h3>
+  <div class="cards">
+    <div class="card"><span class="en">formal verification</span><h4>Weryfikacja formalna</h4><p>Matematyczne udowodnienie, że program spełnia specyfikację dla wszystkich wejść.</p></div>
+    <div class="card"><span class="en">specification</span><h4>Specyfikacja</h4><p>Precyzyjny opis tego, co program ma robić. W Rattle trzyma się ją w folderze <code>specs/</code>.</p></div>
+    <div class="card"><span class="en">contract</span><h4>Kontrakt</h4><p>Klauzule <code>requires</code>/<code>ensures</code> i atrybuty przy funkcji. Nigdy się nie wykonują.</p></div>
+    <div class="card"><span class="en">goal / proof obligation</span><h4>Cel dowodowy</h4><p>Konkretne zdanie, które trzeba udowodnić, np. „to dodawanie się nie przepełni”. Kompilator generuje je sam.</p></div>
+    <div class="card"><span class="en">proof</span><h4>Dowód</h4><p>Argument, że cel jest prawdziwy. W Rattle to wartość zapisana w języku AnTT, którą sprawdza komputer.</p></div>
+    <div class="card"><span class="en">tactic</span><h4>Taktyka</h4><p>Automat, który sam szuka dowodu, np. <code>grind_qf</code> albo domyślna taktyka <code>auto</code>.</p></div>
+    <div class="card"><span class="en">proof assistant</span><h4>Asystent dowodzenia</h4><p>Program sprawdzający dowody. W Rattle jest nim AnTT (podobny do Lean i Agdy).</p></div>
+    <div class="card"><span class="en">invariant</span><h4>Niezmiennik</h4><p>Fakt, który zawsze pozostaje prawdziwy: w każdym obrocie pętli albo dla każdej wartości typu.</p></div>
+    <div class="card"><span class="en">measure</span><h4>Miara</h4><p>Liczba, która maleje w każdym kroku pętli lub rekursji. Dowodzi, że pętla się skończy.</p></div>
+    <div class="card"><span class="en">ghost</span><h4>Duch (ghost)</h4><p>Kod lub pole istniejące tylko w dowodach. Znika z programu wynikowego.</p></div>
+    <div class="card"><span class="en">model</span><h4>Model</h4><p>Matematyczna wartość, która w kontraktach „zastępuje” obiekt, np. <code>Vec</code> widziany jako lista.</p></div>
+    <div class="card"><span class="en">axiom</span><h4>Aksjomat</h4><p>Fakt przyjęty bez dowodu. Domyślnie zakazany, można go jawnie włączyć.</p></div>
+    <div class="card"><span class="en">trusted base</span><h4>Zaufana baza</h4><p>Elementy, którym trzeba wierzyć bez dowodu, np. model procesora czy front-end kompilatora.</p></div>
+    <div class="card"><span class="en">MIR</span><h4>MIR</h4><p>Wewnętrzna reprezentacja programu w kompilatorze. To o niej mówią dowody Rattle.</p></div>
+  </div>
+
+  <div class="box js">
+    <strong class="t">Dla programisty JS/TS</strong>
+    Jeśli kiedyś pisałeś <code>console.assert(index &lt; arr.length)</code>, to znasz ideę warunku wstępnego. Różnica jest taka, że asercja w JS sprawdza warunek <em>w trakcie działania</em> i tylko dla tych wartości, które akurat wystąpiły. W Rattle <code>requires</code> jest sprawdzany <em>w czasie kompilacji</em>, dla każdego możliwego wywołania, i nie kosztuje nic w działającym programie.
+  </div>
+
+  <div class="exercise quiz" data-answer="2">
+    <div class="ex-q">Kto musi udowodnić warunek z klauzuli <code>requires</code>?</div>
+    <div class="options">
+      <button>Sama funkcja, na początku swojego ciała.</button>
+      <button>Nikt, bo jest sprawdzany w czasie działania programu.</button>
+      <button>Każdy kod, który tę funkcję wywołuje.</button>
+      <button>Użytkownik końcowy programu.</button>
+    </div>
+    <div class="feedback">Dokumentacja mówi: „każdy zweryfikowany wywołujący musi udowodnić P. Nic nie sprawdza tego w czasie działania”. Funkcja może za to <em>założyć</em>, że warunek zachodzi.</div>
+  </div>
+
+  <div class="exercise quiz" data-answer="1">
+    <div class="ex-q">Do czego służy <em>miara</em> (measure)?</div>
+    <div class="options">
+      <button>Do mierzenia szybkości programu.</button>
+      <button>Do udowodnienia, że pętla albo rekursja się kończy, bo pewna liczba maleje w każdym kroku.</button>
+      <button>Do określania rozmiaru typu w pamięci.</button>
+    </div>
+    <div class="feedback">Liczba naturalna nie może maleć w nieskończoność, więc jeśli maleje w każdym obrocie pętli, pętla musi się skończyć.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 7 -->
+<section class="lesson" id="dialekt" data-part="Część II: Fundamenty Rattle" data-title="Dialekt Rust: start bez dowodów">
+  <div class="eyebrow">Lekcja 7 · Fundamenty</div>
+  <h2>Dialekt Rust: start bez dowodów</h2>
+  <p class="lead">Najłatwiejszy start w Rattle to pisanie zwykłego Rusta. Kompilator i tak udowodni, że program jest bezpieczny pamięciowo.</p>
+
+  <h3>Jak włączyć dialekt</h3>
+  <ul>
+    <li>Plik z rozszerzeniem <code>.rs</code> jest w dialekcie Rust automatycznie.</li>
+    <li>W pliku <code>.rt</code> dopisujesz na górze <code>#![dialect(Rust)]</code>.</li>
+  </ul>
+<script type="text/x-code" data-lang="rattle">
+#![dialect(Rust)]
+
+fn dollars(cents: u64) -> String {
+    format!("{}.{:02}", cents / 100, cents % 100)
+}
+
+fn main() {
+    println!("{}", dollars(12_050));   // 120.50
+}
+</script>
+
+  <h3>Czym dialekt różni się od „czystego” Rattle?</h3>
+  <table>
+    <tr><th></th><th>Dialekt Rust</th><th>Czysty Rattle</th></tr>
+    <tr><td>Przepełnienie, zły indeks</td><td>panika w czasie działania</td><td>obowiązek dowodu w czasie kompilacji</td></tr>
+    <tr><td>NaN we floatach</td><td>dozwolony</td><td>trzeba udowodnić, że nie wystąpi</td></tr>
+    <tr><td>Porzucanie wartości</td><td>każdy typ można porzucić</td><td>typy są domyślnie liniowe</td></tr>
+    <tr><td>Kontrakty</td><td>nie można ich pisać w <code>.rs</code></td><td>pełne kontrakty</td></tr>
+    <tr><td>Co jest udowodnione</td><td>bezpieczeństwo pamięci</td><td>tyle, ile zapiszesz w kontraktach</td></tr>
+  </table>
+
+  <div class="box warn">
+    <strong class="t">Bezpieczny to nie znaczy poprawny</strong>
+    W dialekcie Rust masz dowód, że program nie ma błędów pamięci ani undefined behavior. Wciąż jednak może spanikować, zapętlić się albo wypisać złą odpowiedź. Na poprawność potrzebne są kontrakty.
+  </div>
+
+  <h3>Strategia stopniowej adopcji</h3>
+  <p>Oba dialekty mogą się nawzajem wywoływać. Dokumentacja podpowiada, jak dodać pierwszy kontrakt do dużego pliku <code>.rs</code>: przenieś jedną funkcję albo typ do małego pliku <code>.rt</code> i tam dopisz kontrakt. Reszta kodu jest wtedy weryfikowana względem tego kontraktu.</p>
+
+  <div class="exercise quiz" data-answer="2">
+    <div class="ex-q">Program w dialekcie Rust przeszedł weryfikację. Co wiemy na pewno?</div>
+    <div class="options">
+      <button>Że zawsze zwraca poprawny wynik.</button>
+      <button>Że nigdy nie spanikuje.</button>
+      <button>Że nie ma błędów pamięci ani undefined behavior, choć może spanikować lub dać zły wynik.</button>
+      <button>Nic, bo dialekt Rust w ogóle nie jest weryfikowany.</button>
+    </div>
+    <div class="feedback">Dialekt Rust daje dowód <em>bezpieczeństwa</em>. Dowód <em>poprawności</em> wymaga kontraktów, o których jest następna lekcja.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 8 -->
+<section class="lesson" id="kontrakty" data-part="Część II: Fundamenty Rattle" data-title="Kontrakty">
+  <div class="eyebrow">Lekcja 8 · Fundamenty</div>
+  <h2>Kontrakty: <code>requires</code> i <code>ensures</code></h2>
+  <p class="lead">Kontrakt mówi, co funkcja zakłada i co gwarantuje. To serce Rattle.</p>
+
+  <h3>Pierwszy kontrakt</h3>
+<script type="text/x-code" data-lang="rattle">
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}
+</script>
+  <p>Czytamy to tak:</p>
+  <ul>
+    <li><code>#[total]</code>: funkcja nigdy nie panikuje i zawsze się kończy.</li>
+    <li><code>ensures { ... }</code>: po zakończeniu zachodzi to, co jest w klamrach.</li>
+    <li><code>result ≡ specs.larger x y</code>: „wynik jest równy większej z liczb <code>x</code> i <code>y</code>”.</li>
+  </ul>
+
+  <div class="box info">
+    <strong class="t">Treść klauzuli to nie Rust, tylko AnTT</strong>
+    W klamrach kontraktu piszesz zdanie logiczne w języku AnTT. Ono <strong>nigdy się nie wykonuje</strong>. W AnTT funkcje wywołuje się bez nawiasów i przecinków: <code>specs.larger x y</code> znaczy tyle co <code>specs::larger(x, y)</code>.
+  </div>
+
+  <h3>Skąd się bierze <code>specs.larger</code>?</h3>
+  <p>Klauzule nie mogą wywoływać funkcji Rattle. Słownictwo kontraktów definiuje się osobno, w AnTT, w folderze <code>specs/</code>:</p>
+<script type="text/x-code" data-lang="antt">
+from Prim.Native.Nat use ℕ
+from native.Bool use ltb
+from std.Bool use cond
+
+abbrev pub larger : ℕ → ℕ → ℕ
+larger x y = cond (ltb x y) y x
+</script>
+  <p>Pierwsza linia definicji mówi: <code>larger</code> bierze dwie liczby naturalne (<code>ℕ</code>) i zwraca liczbę naturalną. Druga definiuje ją jako „jeśli x &lt; y, to y, w przeciwnym razie x”. Słowo <code>abbrev</code> pozwala dowodom „zajrzeć” do środka definicji.</p>
+
+  <h3>Co jest dostępne wewnątrz klauzuli</h3>
+  <table>
+    <tr><th>Nazwa</th><th>Co oznacza</th></tr>
+    <tr><td>nazwy parametrów</td><td>argumenty funkcji, np. <code>x</code>, <code>y</code></td></tr>
+    <tr><td><code>result</code></td><td>wartość zwracana (tylko w <code>ensures</code>)</td></tr>
+    <tr><td><code>specs</code></td><td>Twoja biblioteka definicji z folderu <code>specs/</code></td></tr>
+    <tr><td><code>types</code></td><td>definicje AnTT wygenerowane dla Twoich typów i stałych</td></tr>
+    <tr><td>prelude</td><td>gotowe definicje: liczby, listy, logika (<code>length</code>, <code>⊤</code>…)</td></tr>
+  </table>
+  <p>W kontraktach wartości są <strong>matematyczne</strong>: <code>u8</code> to liczba naturalna, a <code>Vec</code> to lista. Notacja:</p>
+  <table>
+    <tr><th>Symbol</th><th>Znaczenie</th><th>W JS byłoby</th></tr>
+    <tr><td><code>≡</code></td><td>równość</td><td><code>===</code></td></tr>
+    <tr><td><code>×</code></td><td>„i”</td><td><code>&amp;&amp;</code></td></tr>
+    <tr><td><code>⊎</code></td><td>„lub”</td><td><code>||</code></td></tr>
+    <tr><td><code>→</code></td><td>„wynika”</td><td><code>!a || b</code></td></tr>
+    <tr><td><code>++</code></td><td>łączenie list</td><td><code>[...a, ...b]</code></td></tr>
+    <tr><td><code>ℤ</code>, <code>&lt;ℤ</code>, <code>pos 100</code></td><td>liczby całkowite mają własne operatory</td><td>-</td></tr>
+  </table>
+
+  <h3>Wszystkie elementy kontraktu</h3>
+  <table>
+    <tr><th>Składnia</th><th>Znaczenie</th></tr>
+    <tr><td><em>brak kontraktu</em></td><td>Brak undefined behavior i brak własnego IO. Funkcja może spanikować albo się nie skończyć.</td></tr>
+    <tr><td><code>requires { P }</code></td><td>Każdy wywołujący musi udowodnić P. Nic nie sprawdza tego w czasie działania.</td></tr>
+    <tr><td><code>ensures { Q }</code></td><td>Q zachodzi, jeśli funkcja zwróci wartość.</td></tr>
+    <tr><td><code>#[never_panics]</code></td><td>Funkcja nie panikuje.</td></tr>
+    <tr><td><code>#[total]</code></td><td>Nie panikuje i kończy się, więc nie robi IO.</td></tr>
+    <tr><td><code>#[unconfined]</code></td><td>Może robić dowolne IO, np. <code>println!</code>.</td></tr>
+  </table>
+  <p>Domyślne ustawienie dla całego crate'a ustawisz przez <code>#![total]</code> lub <code>#![never_panics]</code> na górze pliku głównego, a pojedynczą funkcję wyłączysz atrybutem <code>#[partial]</code>. Funkcja <code>main</code>, która używa <code>println!</code>, musi być <code>#[unconfined]</code>, więc nie może być <code>#[total]</code>.</p>
+
+  <h3><code>requires</code> w akcji: brak sprawdzania zakresu</h3>
+  <p>Ten fragment pochodzi z implementacji <code>Vec</code> w repozytorium. Funkcja nie sprawdza indeksu, bo to <strong>wywołujący</strong> musi udowodnić, że indeks jest poprawny:</p>
+<script type="text/x-code" data-lang="rattle">
+#[total]
+pub fn at(&self, index: usize) -> &T
+    requires { index < length self.now }
+    ensures { specs.IsAt self.now index result.now }
+{
+    unsafe { &*self.buffer.as_ptr().add(index) }
+}
+</script>
+  <p>Zysk: brak sprawdzania w czasie działania, czyli szybszy kod, a mimo to pełne bezpieczeństwo. Nawet blok <code>unsafe</code> jest tu zweryfikowany.</p>
+
+  <h3>Referencje: <code>.now</code>, <code>.old</code>, <code>.new</code></h3>
+  <p>Jak w kontrakcie opisać zmianę? Rattle daje specjalne „widoki” referencji:</p>
+  <ul>
+    <li>dla <code>&amp;x</code>: <code>x.now</code> to wartość, na którą wskazuje,</li>
+    <li>dla <code>&amp;mut x</code>: <code>x.old</code> to wartość <em>przed</em> wywołaniem, a <code>x.new</code> to wartość po zakończeniu pożyczki.</li>
+  </ul>
+<script type="text/x-code" data-lang="rattle">
+pub fn push(&mut self, value: T)
+    ensures { self.new ≡ self.old ++ [ value ] }
+</script>
+  <p>Czyli „nowa zawartość wektora to stara zawartość z dopisanym <code>value</code> na końcu”.</p>
+
+  <h3>Kontrakty mają też domknięcia</h3>
+<script type="text/x-code" data-lang="rattle">
+let next = |n: u8| -> u8
+    requires { n < 9 }
+    ensures { result ≡ n + 1 }
+{ n + 1 };
+</script>
+
+  <div class="exercise quiz" data-answer="1">
+    <div class="ex-q">Co oznacza <code>ensures { self.new ≡ self.old ++ [ value ] }</code>?</div>
+    <div class="options">
+      <button>Funkcja sprawdza w czasie działania, czy element został dodany.</button>
+      <button>Po wywołaniu zawartość to poprzednia zawartość z <code>value</code> dopisanym na końcu.</button>
+      <button>Wywołujący musi zapewnić, że wektor nie jest pusty.</button>
+      <button>Funkcja tworzy nowy wektor zamiast zmieniać stary.</button>
+    </div>
+    <div class="feedback"><code>self.old</code> to stan przed wywołaniem, <code>self.new</code> po nim, a <code>++</code> łączy listy.</div>
+  </div>
+
+  <div class="exercise write">
+    <div class="ex-q">Stos ma metodę <code>pop</code>, która zdejmuje ostatni element. Dopisz kontrakt: wywołujący musi zapewnić, że stos nie jest pusty, a po wywołaniu stara zawartość ma być równa nowej z dopisanym wynikiem. Wskazówka: <code>length</code> zwraca długość listy.</div>
+<script type="text/x-code" data-lang="rattle">
+pub fn pop(&mut self) -> T
+    // requires { ... }
+    // ensures { ... }
+</script>
+    <textarea class="answer" placeholder="requires { ... }&#10;ensures { ... }"></textarea>
+    <div class="btn-row"><button class="btn show-solution" type="button">Pokaż rozwiązanie</button></div>
+    <div class="solution">
+<script type="text/x-code" data-lang="rattle" data-label="Rozwiązanie (z dokumentacji Rattle)">
+pub fn pop(&mut self) -> T
+    requires { 0 < length self.old }
+    ensures { self.old ≡ self.new ++ [ result ] }
+</script>
+      <p>W <code>requires</code> przy <code>&amp;mut</code> mówimy o stanie wejściowym, więc używamy <code>self.old</code>. Zauważ, że <code>ensures</code> jest „odwróceniem” kontraktu <code>push</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 9 -->
+<section class="lesson" id="operatory" data-part="Część II: Fundamenty Rattle" data-title="Operatory, typy liniowe, panika">
+  <div class="eyebrow">Lekcja 9 · Fundamenty</div>
+  <h2>Operatory, typy liniowe i panika</h2>
+  <p class="lead">Trzy miejsca, w których Rattle zachowuje się inaczej niż Rust i bardzo inaczej niż JavaScript.</p>
+
+  <h3>Każdy „ryzykowny” operator to cel dowodowy</h3>
+  <p>W JS <code>255 + 1</code> to po prostu <code>256</code>. W Ruście dla <code>u8</code> to przepełnienie (w trybie debug panika). W czystym Rattle w ogóle nie ma sprawdzania w czasie działania. Zamiast tego <strong>musisz udowodnić</strong>, że problem nie wystąpi:</p>
+  <table>
+    <tr><th>Piszesz</th><th>Dowodzisz, że…</th></tr>
+    <tr><td><code>a + b</code>, <code>a - b</code>, <code>a * b</code>, <code>-a</code></td><td>nie ma przepełnienia</td></tr>
+    <tr><td><code>a / b</code>, <code>a % b</code></td><td><code>b</code> nie jest zerem, a iloraz się nie przepełnia</td></tr>
+    <tr><td><code>a &lt;&lt; n</code>, <code>a &gt;&gt; n</code></td><td><code>n</code> jest nieujemne i mniejsze niż liczba bitów <code>a</code></td></tr>
+    <tr><td><code>a[i]</code></td><td><code>i</code> mieści się w zakresie</td></tr>
+    <tr><td><code>&amp;a[i..j]</code></td><td>zakres jest poprawny (dla napisów: na granicy znaków)</td></tr>
+    <tr><td><code>n as u8</code></td><td>liczba się mieści</td></tr>
+    <tr><td>arytmetyka <code>f32</code>/<code>f64</code></td><td>wynik nie jest NaN</td></tr>
+  </table>
+  <p>Jeśli <em>chcesz</em> zawijania, użyj metod typu <code>wrapping_add</code>. Jeśli chcesz dopuścić NaN, użyj <code>std::num::MaybeNan&lt;f64&gt;</code>. Porównania (<code>&lt;</code>, <code>==</code>) nie tworzą celów.</p>
+
+  <div class="exercise pick" data-lines="3,4,6,7">
+    <div class="ex-q">Kliknij wszystkie linie, które w czystym Rattle tworzą cel dowodowy. Potem naciśnij „Sprawdź”.</div>
+<script type="text/x-code" data-lang="rattle">
+fn demo(v: &[u32], i: usize, a: u32, b: u32) -> u8 {
+    let x = a.wrapping_add(b);
+    let y = a + b;
+    let z = v[i];
+    let ok = a < b;
+    let q = a / b;
+    let small = q as u8;
+    let w = a.wrapping_mul(2);
+    small
+}
+</script>
+    <div class="btn-row"><button class="btn primary check" type="button">Sprawdź</button><button class="btn reset" type="button">Od nowa</button></div>
+    <div class="feedback"><p>Cele tworzą: <code>a + b</code> (przepełnienie), <code>v[i]</code> (zakres), <code>a / b</code> (dzielenie przez zero) i <code>q as u8</code> (czy się zmieści). Metody <code>wrapping_*</code> celowo zawijają, a porównanie nie może się nie udać.</p></div>
+  </div>
+
+  <h3>Typy liniowe: wartości nie można „zgubić”</h3>
+  <p>Rattle ma trzy rodzaje typów, które różnią się tym, co się dzieje, gdy wartość wychodzi z zakresu:</p>
+  <table>
+    <tr><th>Rodzaj</th><th>Zachowanie</th></tr>
+    <tr><td><strong>Liniowy</strong> (domyślny!)</td><td>Wartość trzeba zużyć dokładnie raz. Porzucenie jej to błąd kompilacji.</td></tr>
+    <tr><td><code>Drop</code></td><td>Wartość można porzucić, kompilator ją wtedy zwolni. Tak jak większość typów w Ruście.</td></tr>
+    <tr><td><code>Copy</code></td><td>Wartość można dowolnie kopiować i porzucać (np. liczby).</td></tr>
+  </table>
+<script type="text/x-code" data-lang="rattle">
+#[derive(Drop)]          // bez tego Pause byłby liniowy
+struct Pause {
+    is_over: bool,
+}
+</script>
+  <p>Liniową wartość „zużywasz” np. przekazując ją dalej albo rozbierając wzorcem, który wymienia wszystkie jej pola. Parametry generyczne też są domyślnie liniowe, więc kod, który porzuca <code>T</code>, potrzebuje ograniczenia <code>T: Drop</code>.</p>
+
+  <div class="box js">
+    <strong class="t">Dla programisty JS/TS</strong>
+    Pomyśl o połączeniu z bazą albo uchwycie pliku, który <em>trzeba</em> zamknąć. W JS łatwo o tym zapomnieć. Typ liniowy sprawia, że kompilator nie pozwoli Ci zapomnieć: wartość musi zostać „rozliczona”.
+  </div>
+
+  <h3>Panika kończy proces</h3>
+  <p>W Rattle nie ma odwijania stosu (unwinding). Panika natychmiast zabija proces sygnałem <code>SIGILL</code>, a destruktory się nie wykonują. Przepełnienie stosu zabija proces po cichu (<code>SIGTRAP</code>). Dlatego tak cenne są atrybuty <code>#[never_panics]</code> i <code>#[total]</code>.</p>
+
+  <div class="exercise quiz" data-answer="0">
+    <div class="ex-q">Zadeklarowałeś <code>struct Token { id: u32 }</code> bez żadnych derive'ów. Co się stanie, gdy zmienna typu <code>Token</code> wyjdzie z zakresu bez użycia?</div>
+    <div class="options">
+      <button>Błąd kompilacji, bo typ jest domyślnie liniowy i wartość trzeba zużyć.</button>
+      <button>Wartość zostanie automatycznie zwolniona, jak w Ruście.</button>
+      <button>Panika w czasie działania.</button>
+      <button>Wyciek pamięci, ale bez błędu.</button>
+    </div>
+    <div class="feedback">To ważna różnica wobec Rusta. Dopisz <code>#[derive(Drop)]</code>, aby uzyskać zwykłe zachowanie.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 10 -->
+<section class="lesson" id="antt" data-part="Część III: Dowody" data-title="AnTT w pigułce">
+  <div class="eyebrow">Lekcja 10 · Dowody</div>
+  <h2>AnTT w pigułce</h2>
+  <p class="lead">AnTT to drugi język, który będziesz czytać i pisać: w nim powstają specyfikacje i dowody. Na szczęście na start wystarczy kilka konstrukcji.</p>
+
+  <h3>Czym jest AnTT?</h3>
+  <p>AnTT to <strong>asystent dowodzenia</strong> oparty na teorii typów zależnych, ze składnią podobną do Agdy. Kluczowa idea (tzw. korespondencja Curry'ego-Howarda): <strong>zdanie to typ, a dowód to wartość tego typu</strong>. Udowodnić zdanie znaczy skonstruować wartość, która ma ten typ.</p>
+
+  <div class="box js">
+    <strong class="t">Dla programisty JS/TS</strong>
+    W TS, jeśli funkcja ma typ <code>(x: A) =&gt; B</code>, to napisanie jej ciała jest „dowodem”, że z <code>A</code> da się zrobić <code>B</code>. AnTT rozciąga ten pomysł na zdania typu „wynik jest większą z liczb”. Typ jest tak dokładny, że jedyną wartością pasującą do niego jest poprawny dowód.
+  </div>
+
+  <h3>Słowniczek składni: TS → AnTT</h3>
+  <table>
+    <tr><th>Idea</th><th>TS / JS</th><th>AnTT</th></tr>
+    <tr><td>wywołanie</td><td><code>f(x, y)</code></td><td><code>f x y</code></td></tr>
+    <tr><td>funkcja anonimowa</td><td><code>x =&gt; x + 1</code></td><td><code>λ x. x + 1</code></td></tr>
+    <tr><td>typ funkcji</td><td><code>(a: number, b: number) =&gt; number</code></td><td><code>ℕ → ℕ → ℕ</code></td></tr>
+    <tr><td>warunek</td><td><code>c ? a : b</code></td><td><code>cond c a b</code></td></tr>
+    <tr><td>dopasowanie</td><td><code>switch</code></td><td><code>elim e [ p ↦ a | q ↦ b ]</code></td></tr>
+    <tr><td>obiekt</td><td><code>{ f: a, g: b }</code></td><td><code>record { f = a; g = b }</code></td></tr>
+    <tr><td>import</td><td><code>import { a, b } from "M"</code></td><td><code>from M use a, b</code></td></tr>
+    <tr><td>eksport</td><td><code>export</code></td><td><code>pub</code></td></tr>
+    <tr><td>komentarz</td><td><code>// ...</code></td><td><code>-- ...</code></td></tr>
+    <tr><td>„jeszcze nie wiem”</td><td><code>// TODO</code></td><td><code>?</code> (dziura, hole)</td></tr>
+  </table>
+  <p>AnTT nie ma <code>if</code>, <code>match</code>, <code>&gt;</code> ani <code>≥</code>. Zamiast <code>a &gt; b</code> piszesz <code>b &lt; a</code>.</p>
+
+  <h3>Definicje przez dopasowanie wzorców</h3>
+  <p>Funkcję definiuje się przez sygnaturę i równania dla poszczególnych przypadków. Ta funkcja liczy, ile liczb z listy jest większych niż <code>limit</code>:</p>
+<script type="text/x-code" data-lang="antt">
+abbrev pub above : ℕ → List ℕ → ℕ
+above _ [] = 0
+above limit (x ∷ rest) = cond (ltb limit x) 1 0 + above limit rest
+</script>
+  <ul>
+    <li><code>above : ℕ → List ℕ → ℕ</code>: bierze liczbę i listę liczb, zwraca liczbę.</li>
+    <li>Dla pustej listy <code>[]</code> wynik to 0.</li>
+    <li>Dla listy z głową <code>x</code> i ogonem <code>rest</code> (zapis <code>x ∷ rest</code>): dodaj 1, jeśli <code>limit &lt; x</code>, i policz resztę rekurencyjnie.</li>
+  </ul>
+  <p>W JS to samo wyglądałoby tak:</p>
+<script type="text/x-code" data-lang="ts">
+const above = (limit: number, xs: number[]): number =>
+  xs.length === 0 ? 0 : (limit < xs[0] ? 1 : 0) + above(limit, xs.slice(1));
+</script>
+
+  <h3>Typy w kontraktach</h3>
+  <table>
+    <tr><th>Symbol</th><th>Znaczenie</th></tr>
+    <tr><td><code>ℕ</code></td><td>liczby naturalne 0, 1, 2… (bez górnej granicy)</td></tr>
+    <tr><td><code>ℤ</code></td><td>liczby całkowite, z operatorami <code>+ℤ</code>, <code>&lt;ℤ</code>; −5 zapisuje się <code>pos 0 -ℤ pos 5</code></td></tr>
+    <tr><td><code>List T</code></td><td>lista</td></tr>
+    <tr><td><code>a ≡ b</code></td><td>zdanie „a jest równe b”</td></tr>
+    <tr><td><code>A × B</code></td><td>para lub „A i B”</td></tr>
+    <tr><td><code>A ⊎ B</code></td><td>„A lub B”</td></tr>
+    <tr><td><code>⊤</code> / <code>⊥</code></td><td>prawda / fałsz</td></tr>
+  </table>
+
+  <div class="exercise quiz" data-answer="2">
+    <div class="ex-q">Jak w AnTT zapisać wywołanie <code>larger(x, y)</code>?</div>
+    <div class="options">
+      <button><code>larger(x, y)</code></button>
+      <button><code>larger(x)(y)</code></button>
+      <button><code>larger x y</code></button>
+      <button><code>x.larger(y)</code></button>
+    </div>
+    <div class="feedback">W AnTT funkcję stosuje się do argumentów, pisząc je po spacji, bez nawiasów i przecinków.</div>
+  </div>
+
+  <div class="exercise write">
+    <div class="ex-q">Zdefiniuj w AnTT funkcję <code>smaller : ℕ → ℕ → ℕ</code>, zwracającą mniejszą z dwóch liczb. Wzoruj się na <code>larger</code>: <code>larger x y = cond (ltb x y) y x</code>.</div>
+    <textarea class="answer" placeholder="abbrev pub smaller : ℕ → ℕ → ℕ&#10;smaller x y = ..."></textarea>
+    <div class="btn-row"><button class="btn show-solution" type="button">Pokaż rozwiązanie</button></div>
+    <div class="solution">
+<script type="text/x-code" data-lang="antt">
+abbrev pub smaller : ℕ → ℕ → ℕ
+smaller x y = cond (ltb x y) x y
+</script>
+      <p>Wystarczy zamienić miejscami gałęzie: jeśli <code>x &lt; y</code>, wynikiem jest <code>x</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 11 -->
+<section class="lesson" id="pierwszy-dowod" data-part="Część III: Dowody" data-title="Pierwszy dowód">
+  <div class="eyebrow">Lekcja 11 · Dowody</div>
+  <h2>Pierwszy dowód</h2>
+  <p class="lead">Udowodnimy, że funkcja <code>max</code> z lekcji o kontraktach naprawdę zwraca większą z liczb.</p>
+
+  <h3>Krok 1: kompilator generuje cele</h3>
+  <p>Gdy budujesz crate, kompilator sam zajmuje się pamięcią i zostawia listę <strong>celów</strong>, czyli faktów, które trzeba udowodnić. Każdy otwarty cel jest wypisywany razem z tym, co wiadomo w danym miejscu kodu. <code>max</code> ma jeden cel: wynik spełnia <code>ensures</code>.</p>
+
+  <h3>Krok 2: dowód w <code>proofs/Lib.antt</code></h3>
+<script type="text/x-code" data-lang="antt">
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+use Rattle.a.crate.needs as needs
+from std.Logic use inl, inr
+
+pub max {𝓁} : needs.max-needs {𝓁}
+max = record { returns = λ known. elim known.if-x-y.branch [ inl way ↦ grind_qf | inr way ↦ grind_qf ] }
+</script>
+
+  <h3>Linia po linii</h3>
+  <table>
+    <tr><th>Fragment</th><th>Wyjaśnienie</th></tr>
+    <tr><td>dwie pierwsze linie</td><td>Stały szablon pliku z dowodami. Kontrakty zależą od platformy docelowej, więc przekazuje się ją jako parametr. Nazwa po <code>mod</code> to <code>proofs</code> w <code>Lib.antt</code>, a w innych plikach zwykle nazwa pliku.</td></tr>
+    <tr><td><code>Rattle.a.crate.needs</code></td><td>Moduł z celami wygenerowanymi przez kompilator. <code>a</code> to nazwa crate'a.</td></tr>
+    <tr><td><code>needs.max-needs</code></td><td>Typ rekordu z jednym polem na każdy cel funkcji <code>max</code>. <strong>Dowód to wartość tego typu</strong>, więc dowodzenie przypomina wypełnianie struktury.</td></tr>
+    <tr><td><code>{𝓁}</code></td><td>Poziom uniwersum. Szablon: każdy dowód go przyjmuje i przekazuje dalej.</td></tr>
+    <tr><td><code>returns = λ known. ...</code></td><td>Pole dla celu „wynik spełnia ensures”. To domknięcie, którego argument <code>known</code> zawiera fakty dostępne w tym miejscu.</td></tr>
+    <tr><td><code>known.if-x-y.branch</code></td><td>Fakt mówiący, którą gałęzią poszedł <code>if x &lt; y</code>.</td></tr>
+    <tr><td><code>elim ... [ inl ↦ … | inr ↦ … ]</code></td><td>Jak <code>match</code>: osobny przypadek dla każdej gałęzi.</td></tr>
+    <tr><td><code>grind_qf</code></td><td>Taktyka, która sama szuka dowodu, używając równości i arytmetyki.</td></tr>
+  </table>
+
+  <div class="box js">
+    <strong class="t">Dla programisty JS/TS</strong>
+    Wyobraź sobie, że kompilator wygenerował interfejs <code>MaxNeeds { returns: (known: Facts) =&gt; Proof }</code>, a Ty musisz dostarczyć obiekt, który go implementuje. Typechecker AnTT sprawdza, czy Twój „obiekt” naprawdę pasuje.
+  </div>
+
+  <h3>Workflow: niech kompilator Ci podpowiada</h3>
+  <ol>
+    <li>Wpisz <code>?</code> w miejscu, którego jeszcze nie znasz (to tzw. <em>dziura</em>).</li>
+    <li>Zbuduj. Kompilator wypisze, czego potrzebuje w tym miejscu i jakie fakty masz do dyspozycji.</li>
+    <li>Uzupełnij fragment i powtórz.</li>
+  </ol>
+  <p>Do szybkiej iteracji służy <code>bazel run //PAKIET:NAZWA.dev</code>, które sprawdza tylko to, co się zmieniło.</p>
+
+  <h3>Domyślna taktyka: niech automat zrobi resztę</h3>
+  <p>Jedna linia w <code>proofs/Lib.antt</code> włącza taktykę, która próbuje zamknąć każdy cel, którego nie udowodniłeś sam:</p>
+<script type="text/x-code" data-lang="antt">
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+</script>
+  <p>W wielu prostych funkcjach to wystarcza i nie piszesz żadnego dowodu ręcznie.</p>
+
+  <h3><code>prove!</code>: fakt pomocniczy w kodzie</h3>
+  <p>Gdy kilka celów potrzebuje tego samego faktu, zapisz go raz w ciele funkcji:</p>
+<script type="text/x-code" data-lang="rattle">
+let (left, right) = (a / 2, b / 2);
+prove! { left + right < 256 };
+left + right
+</script>
+  <p>To dodaje cel o nazwie <code>prove</code>, a późniejsze cele mogą z niego korzystać jako <code>known.prove</code>. <code>prove!</code> nigdy się nie wykonuje i nie jest częścią kontraktu.</p>
+
+  <h3>Aksjomaty: domyślnie wyłączone</h3>
+  <p>Dowody nie mogą domyślnie używać żadnych aksjomatów. Jeśli potrzebujesz matematyki klasycznej (prawo wyłączonego środka, aksjomat wyboru), włączasz je jawnie w pliku Bazel. Weryfikacja wypisze wtedy nazwę każdego użytego aksjomatu.</p>
+<script type="text/x-code" data-lang="bazel">
+rattle_library(name = "shapes", axioms = ["Prim.Axiom.lem", "Prim.Axiom.ac"])
+</script>
+
+  <div class="exercise quiz" data-answer="1">
+    <div class="ex-q">Czym jest <code>known</code> w <code>returns = λ known. ...</code>?</div>
+    <div class="options">
+      <button>Listą testów jednostkowych funkcji.</button>
+      <button>Argumentem domknięcia, który niesie fakty prawdziwe w danym miejscu kodu, np. którą gałęzią poszedł <code>if</code>.</button>
+      <button>Zmienną globalną z wynikiem funkcji.</button>
+      <button>Nazwą taktyki.</button>
+    </div>
+    <div class="feedback"><code>known</code> to „to, co wiadomo”. Z tych faktów budujesz dowód.</div>
+  </div>
+
+  <div class="exercise quiz" data-answer="3">
+    <div class="ex-q">Nie wiesz, co wpisać w pewnym miejscu dowodu. Co zrobić?</div>
+    <div class="options">
+      <button>Wpisać <code>sorry</code>, jak w Lean.</button>
+      <button>Wpisać <code>todo!()</code>.</button>
+      <button>Usunąć cały kontrakt.</button>
+      <button>Wpisać <code>?</code> i zbudować. Kompilator wypisze, czego tam potrzeba.</button>
+    </div>
+    <div class="feedback">AnTT nie ma <code>sorry</code>. Dziura <code>?</code> służy do eksploracji, ale kompletny build wymaga, żeby nie zostały żadne dziury.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 12 -->
+<section class="lesson" id="petle" data-part="Część III: Dowody" data-title="Pętle: niezmienniki i miary">
+  <div class="eyebrow">Lekcja 12 · Dowody</div>
+  <h2>Pętle: niezmienniki i miary</h2>
+  <p class="lead">Pętla może wykonać się dowolną liczbę razy, więc nie da się jej „przeliczyć” krok po kroku. Potrzebny jest niezmiennik.</p>
+
+  <h3>Idea niezmiennika</h3>
+  <p><strong>Niezmiennik pętli</strong> to zdanie, które jest prawdziwe przed pętlą i pozostaje prawdziwe po każdym jej obrocie. Gdy pętla się kończy, niezmiennik razem z warunkiem wyjścia daje to, czego potrzebujesz.</p>
+  <div class="box js">
+    <strong class="t">Dla programisty JS/TS</strong>
+    Wyobraź sobie <code>console.assert(...)</code> na początku każdego obrotu pętli, który <em>nigdy</em> nie może zawieść, niezależnie od danych wejściowych. Tyle że zamiast uruchamiać tę asercję, udowadniasz ją raz na zawsze.
+  </div>
+
+  <h3>Przykład z dokumentacji: <code>count_above</code></h3>
+  <p>Specyfikacja (AnTT, z poprzedniej lekcji):</p>
+<script type="text/x-code" data-lang="antt">
+abbrev pub above : ℕ → List ℕ → ℕ
+above _ [] = 0
+above limit (x ∷ rest) = cond (ltb limit x) 1 0 + above limit rest
+</script>
+  <p>Funkcja (Rattle, crate o nazwie <code>spikes</code>):</p>
+<script type="text/x-code" data-lang="rattle">
+#[total]
+fn count_above(readings: &[u32], limit: u32) -> usize
+    ensures { result ≡ specs.above limit readings.now }
+{
+    let mut count = 0;
+    for &x in readings {
+        if x > limit {
+            count += 1;
+        }
+    }
+    count
+}
+</script>
+  <p>Niezmiennik pętli trafia do <code>proofs/Invariants.antt</code>:</p>
+<script type="text/x-code" data-lang="antt">
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.spikes.crate.given use count_above-given
+from Rattle.spikes.specs use above
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌
+from native.List use length, take
+from std.Path use ◌≡◌
+
+abbrev pub count_above {𝓁} : count_above-given {𝓁, _}
+count_above = record {
+  loop-x = λ now. (now.count + above now.limit now.x-iterator ≡ above now.limit now.readings.now) × (now.count + length now.x-iterator ≤ length now.readings.now);
+}
+</script>
+
+  <h3>Jak to przeczytać</h3>
+  <ul>
+    <li><code>loop-x</code>: pętla dostaje nazwę od swojej zmiennej (<code>x</code>).</li>
+    <li><code>now</code>: stan zmiennych w danym obrocie. <code>now.x-iterator</code> to lista elementów, które <strong>jeszcze zostały</strong>.</li>
+    <li><strong>Pierwsza połowa</strong>: „dotychczasowy licznik + wynik dla reszty = wynik dla całej listy”. Gdy reszta jest pusta, dostajemy dokładnie <code>ensures</code>.</li>
+    <li><strong>Druga połowa</strong> (po <code>×</code>): „licznik + długość reszty ≤ długość całości”. Z tego wynika, że <code>count += 1</code> się nie przepełni.</li>
+  </ul>
+  <p>Resztę celów zamyka domyślna taktyka.</p>
+
+  <h3>Miara: dowód, że pętla się skończy</h3>
+  <p>Pętla <code>for</code> po skończonej liście kończy się sama, więc tu miara nie jest potrzebna. Dla pętli <code>while</code> w funkcji <code>#[total]</code> podajesz drugie pole z liczbą, która maleje w każdym obrocie:</p>
+<script type="text/x-code" data-lang="antt">
+loop-index-measure = λ now. length now.bytes - now.index;
+</script>
+  <p>Funkcja rekurencyjna <code>f</code>, która ma się kończyć, podaje podobnie rozmiar jako <code>abbrev pub f-size</code>.</p>
+
+  <div class="exercise quiz" data-answer="0">
+    <div class="ex-q">Pętla sumuje elementy listy do zmiennej <code>total</code>. Który niezmiennik pozwoli udowodnić <code>ensures { result ≡ sum list }</code>?</div>
+    <div class="options">
+      <button><code>total + sum(pozostałe) ≡ sum(cała lista)</code></button>
+      <button><code>total ≡ 0</code></button>
+      <button><code>total ≡ sum(cała lista)</code> w każdym obrocie</button>
+      <button><code>length(pozostałe) ≡ 0</code></button>
+    </div>
+    <div class="feedback">Ten sam wzorzec co w <code>count_above</code>: „to, co już policzone + to, co zostało = całość”. Na końcu „pozostałe” są puste, więc <code>total ≡ sum(cała lista)</code>. Repozytorium ma dokładnie taki niezmiennik dla sumy drzewa: <code>now.total + sum_from now.index (children now.self.now) ≡ sum now.self.now</code>.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 13 -->
+<section class="lesson" id="modele" data-part="Część IV: Zaawansowane" data-title="Niezmienniki typów i modele">
+  <div class="eyebrow">Lekcja 13 · Zaawansowane</div>
+  <h2>Niezmienniki typów i modele</h2>
+  <p class="lead">Kontrakty mogą mieć nie tylko funkcje, ale też typy.</p>
+
+  <h3>Pola-duchy jako niezmiennik</h3>
+<script type="text/x-code" data-lang="rattle">
+use std::marker::Model;
+
+#[derive(Drop)]
+pub struct Even {
+    n: u8,
+    ghost even: { n % 2 ≡ 0 },
+}
+
+impl Model for Even {
+    ghost Value = { ℕ };
+    ghost Even = { λ n. n };
+}
+
+impl Even {
+    #[total]
+    pub fn new() -> Even
+        ensures { result ≡ 0 }
+    {
+        Even { n: 0 }
+    }
+}
+</script>
+  <ul>
+    <li><strong>Niezmiennik</strong>: <code>even</code> to pole <code>ghost</code>, istniejące tylko w dowodach. Kod, który tworzy lub zmienia <code>Even</code>, musi udowodnić, że <code>n</code> jest parzyste. Kod, który ma <code>Even</code>, może to założyć.</li>
+    <li><strong>Model</strong>: <code>Value = { ℕ }</code> mówi, że kontrakty widzą <code>Even</code> jako liczbę naturalną, a <code>λ n. n</code> mówi, jak tę liczbę obliczyć z pól. Dlatego <code>new</code> może po prostu napisać <code>result ≡ 0</code>.</li>
+  </ul>
+
+  <div class="box js">
+    <strong class="t">Dla programisty JS/TS</strong>
+    To jak <em>branded type</em> w TS (<code>type Even = number &amp; { __brand: "even" }</code>), ale z gwarancją: nie da się stworzyć wartości <code>Even</code>, która nie jest parzysta, nawet przez pomyłkę.
+  </div>
+
+  <h3>Bardziej realistycznie: stos</h3>
+<script type="text/x-code" data-lang="rattle">
+pub struct Stack<T> {
+    slots: [Slot<T>; 8],
+    len: usize,
+    ghost packed: { len ≤ 8 × specs.AreFullIn slots 0 len },
+}
+
+impl<T> Model for Stack<T> {
+    ghost Value = { List T };
+    ghost Stack = { λ slots len. specs.contents (specs.take len slots) };
+}
+</script>
+  <p><code>Slot&lt;T&gt;</code> to miejsce na wartość, które w kontraktach jest widziane jako <code>Option T</code>. Niezmiennik mówi: „długość nie przekracza 8, a pierwsze <code>len</code> slotów jest pełnych”. Model mówi, że stos to lista zawartości tych slotów.</p>
+
+  <h3>Migawki: <code>Seen&lt;T&gt;</code></h3>
+  <p><code>std::cell::Seen&lt;T&gt;</code> to migawka, która nie zajmuje miejsca w pamięci. Pozwala niezmiennikowi mówić o wartości, której kod już nie ma:</p>
+<script type="text/x-code" data-lang="rattle">
+#[derive(Drop)]
+pub struct Countdown {
+    start: Seen<u32>,
+    left: u32,
+    ghost within: { left ≤ start.1 },
+}
+</script>
+
+  <h3>Traity z członkami-duchami</h3>
+<script type="text/x-code" data-lang="rattle">
+pub trait Score {
+    ghost value: { Self → ℕ };
+
+    fn score(&self) -> u8
+        ensures { result ≡ value self.now };
+}
+
+impl Score for Card {
+    ghost value = { λ it. it.rank };
+
+    fn score(&self) -> u8 {
+        self.rank
+    }
+}
+</script>
+  <p>Inne ciekawostki: ręcznie napisane <code>PartialEq</code> lub <code>Ord</code> muszą udowodnić swoje prawa (np. przechodniość), a typ może mieć kilka <strong>nazwanych implementacji</strong> traitu, np. <code>impl Ord for Point as ByX</code>.</p>
+
+  <div class="exercise write">
+    <div class="ex-q">Zaprojektuj typ <code>Percent</code>, który przechowuje <code>value: u8</code> i gwarantuje, że wartość mieści się w zakresie 0–100. Dodaj pole-ducha z niezmiennikiem.</div>
+    <textarea class="answer" placeholder="#[derive(Drop)]&#10;pub struct Percent { ... }"></textarea>
+    <div class="btn-row"><button class="btn show-solution" type="button">Pokaż rozwiązanie</button></div>
+    <div class="solution">
+<script type="text/x-code" data-lang="rattle">
+#[derive(Drop)]
+pub struct Percent {
+    value: u8,
+    ghost in_range: { value ≤ 100 },
+}
+</script>
+      <p>Wzorzec jest taki sam jak w <code>Even</code>. Teraz każda funkcja tworząca <code>Percent</code> musi udowodnić, że <code>value ≤ 100</code>, a każda, która go dostaje, może to założyć, np. przy liczeniu <code>value * 2</code> bez obawy o przepełnienie <code>u8</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 14 -->
+<section class="lesson" id="efekty" data-part="Część IV: Zaawansowane" data-title="IO, wątki i async">
+  <div class="eyebrow">Lekcja 14 · Zaawansowane</div>
+  <h2>IO, wątki i async</h2>
+  <p class="lead">Kontrakty potrafią opisać nie tylko wynik funkcji, ale też to, co robi ze światem zewnętrznym.</p>
+
+  <h3>Kontrakty o IO</h3>
+  <p>Program <code>cat</code> z repozytorium kopiuje wejście na wyjście i ma udowodnione, że robi dokładnie to. Fragment:</p>
+<script type="text/x-code" data-lang="rattle">
+#![never_panics]
+
+fn copy() -> Result<(), Errno>
+    requires io { specs.Behind io.old [] }
+    always io { specs.Own specs.Copying io.log }
+    ensures io { elim result [ Ok _ ↦ specs.IsDone io.new | Err _ ↦ specs.HasFailed io.new ] }
+{
+    let mut buffer = [0; 4096];
+    loop {
+        let count = io::read(INPUT, &mut buffer)?;
+        if count == 0 {
+            return Ok(());
+        }
+        write_all(buffer.split_at(count).0)?;
+    }
+}
+</script>
+  <table>
+    <tr><th>Klauzula</th><th>Znaczenie</th></tr>
+    <tr><td><code>requires io { … }</code></td><td>warunek na wywołania systemowe wykonane wcześniej</td></tr>
+    <tr><td><code>always io { … }</code></td><td>zachodzi po <em>każdym</em> wywołaniu systemowym funkcji</td></tr>
+    <tr><td><code>ensures io { … }</code></td><td>zachodzi dla historii IO po powrocie</td></tr>
+  </table>
+  <p>Tu: „po sukcesie skopiowano wszystko (<code>IsDone</code>), a po błędzie zgłoszono porażkę (<code>HasFailed</code>)”. <code>elim result [ Ok _ ↦ … | Err _ ↦ … ]</code> to <code>match</code> w AnTT.</p>
+
+  <h3>Wątki i zakleszczenia</h3>
+  <ul>
+    <li>Zwykły <code>Mutex</code> nie wymaga dowodów, ale może się zakleszczyć.</li>
+    <li><code>Mutex&lt;T, Leveled&gt;</code> dostaje numeryczny <strong>poziom</strong>. Dowodzisz, że blokady są brane od najwyższego poziomu do najniższego i że każdy guard jest zwalniany. To wyklucza deadlocki.</li>
+    <li>Brak deadlocków jest udowodniony tylko wtedy, gdy <code>main</code> jest <code>#[total]</code>. Taki <code>main</code> nie może czytać ani pisać, a jedynym wynikiem jest jego kod wyjścia.</li>
+    <li>W przeciwieństwie do Rusta <code>lock()</code> i <code>join()</code> nie potrzebują <code>unwrap()</code>. Porzucenie <code>JoinHandle</code> odłącza wątek.</li>
+  </ul>
+  <p>Program <code>counter</code> z repozytorium uruchamia dwa wątki liczące pod blokadą i atomikiem, a jego <code>main</code> ma kontrakt:</p>
+<script type="text/x-code" data-lang="rattle">
+#[total]
+fn main() -> u8
+    ensures { result ≡ 200 }
+{
+    // ...
+}
+</script>
+  <p>Czyli: udowodniono, że żadne zliczenie nie ginie, żaden wątek nie czeka w nieskończoność, a wynik to zawsze 200.</p>
+
+  <h3>Async i pinning</h3>
+  <ul>
+    <li>Pinning jest częścią języka: futures są odpytywane przez referencje <code>&amp;pin mut</code>.</li>
+    <li><code>async fn</code> może mieć klauzulę <code>canceled { … }</code>: co zachodzi, jeśli future zostanie porzucony przed ukończeniem.</li>
+    <li><code>#[total]</code> na <code>async fn</code> znaczy, że każde odpytanie (poll) się kończy, a nie że future się zakończy.</li>
+    <li>Wartość liniowa nie może „przeżyć” <code>await</code>, bo future może zostać porzucony w tym miejscu.</li>
+  </ul>
+
+  <div class="exercise quiz" data-answer="2">
+    <div class="ex-q">Kiedy Rattle dowodzi, że program jest wolny od zakleszczeń?</div>
+    <div class="options">
+      <button>Zawsze, gdy używa się <code>Mutex</code>.</button>
+      <button>Gdy program używa tylko atomików.</button>
+      <button>Gdy używa się <code>Mutex&lt;T, Leveled&gt;</code> z udowodnioną kolejnością poziomów, a <code>main</code> jest <code>#[total]</code>.</button>
+      <button>Nigdy, bo to niemożliwe.</button>
+    </div>
+    <div class="feedback">Poziomy blokad wymuszają globalną kolejność, a <code>#[total]</code> gwarantuje, że wszystko się kończy.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 15 -->
+<section class="lesson" id="zaufanie" data-part="Część IV: Zaawansowane" data-title="Unsafe i granice zaufania">
+  <div class="eyebrow">Lekcja 15 · Zaawansowane</div>
+  <h2>Unsafe, ręczne dowody i granice zaufania</h2>
+  <p class="lead">Co dokładnie gwarantuje zweryfikowany program, a czemu wciąż trzeba ufać?</p>
+
+  <h3><code>unsafe</code> też jest weryfikowany</h3>
+  <p>W Ruście <code>unsafe</code> znaczy „zaufaj mi”. W Rattle znaczy „tu borrow checker nie wystarcza, więc bezpieczeństwo dowodzimy w logice”. Zweryfikowany program bez kodu obcego (FFI) <strong>nie ma undefined behavior</strong>.</p>
+
+  <h3>Ręczne dowody w logice separacji</h3>
+  <p>Kod na surowych wskaźnikach wymaga <a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/BY_HAND.md">ręcznego dowodu</a> w <strong>logice separacji</strong> (separation logic). To logika do rozumowania o tym, kto posiada który fragment pamięci. Do tego służą klauzule <code>requires*</code> i <code>ensures*</code>. To dużo więcej pracy i temat na później.</p>
+
+  <h3>Asembler i FFI</h3>
+  <ul>
+    <li><code>asm fn</code> zawiera kod maszynowy, który jest <strong>weryfikowany</strong> względem kontraktu. Zweryfikowany zlib ma udowodniony nawet wstawkowy asembler AVX-512.</li>
+    <li>Wywołanie funkcji C (FFI) przyjmuje jej kontrakt jako <strong>aksjomat</strong>. Żadne twierdzenie nie obejmuje wtedy wynikowego pliku.</li>
+  </ul>
+
+  <h3>Czemu trzeba ufać (zaufana baza)</h3>
+  <table>
+    <tr><th>Element</th><th>Status</th></tr>
+    <tr><td>Front-end (kod źródłowy → MIR)</td><td>zaufany, bo język powierzchniowy nie ma jeszcze formalnej semantyki</td></tr>
+    <tr><td>Backend (MIR → kod maszynowy)</td><td>zweryfikowany</td></tr>
+    <tr><td>AnTT (sprawdzarka dowodów)</td><td>sama niezweryfikowana</td></tr>
+    <tr><td>Model x86 i Linuksa</td><td>zgodność z prawdziwym sprzętem jest <em>testowana</em>, nie udowodniona. Zakłada m.in. brak błędów procesora i jądra oraz brak debuggera.</td></tr>
+    <tr><td>Plik wykonywalny <code>rattle</code></td><td>niezweryfikowany, bo statycznie linkuje AnTT i musl</td></tr>
+    <tr><td>Build <code>--unproved</code></td><td>brak jakichkolwiek gwarancji, nawet dla bezpiecznego kodu</td></tr>
+  </table>
+  <p>Pełna lista jest w <a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md">modelu zagrożeń</a>.</p>
+
+  <h3>Czego jeszcze brakuje</h3>
+  <ul>
+    <li>Nie ma m.in. <code>static mut</code>, <code>union</code>, <code>asm!</code>, makr proceduralnych, build scriptów ani menedżera pakietów.</li>
+    <li>Biblioteka standardowa jest niepełna. Większość jest udowodniona jako bezpieczna, ale nie ma jeszcze kontraktów funkcjonalnych (np. nie da się udowodnić, co zwracają niektóre iteratory).</li>
+    <li>Kompilator nie generuje dowodów dla części bezpiecznego kodu.</li>
+    <li>Brak informacji debugowych (numerów linii).</li>
+    <li>Kontrakt nigdy nie wyklucza przepełnienia stosu.</li>
+  </ul>
+
+  <div class="exercise quiz" data-answer="1">
+    <div class="ex-q">Program wywołuje funkcję z biblioteki C. Co z gwarancjami?</div>
+    <div class="options">
+      <button>Funkcja C jest automatycznie weryfikowana.</button>
+      <button>Jej kontrakt jest przyjmowany jako aksjomat, a żadne twierdzenie nie obejmuje wynikowego pliku.</button>
+      <button>Program w ogóle się nie skompiluje.</button>
+    </div>
+    <div class="feedback">Weryfikowalne FFI to jedno z otwartych pytań, które autorzy wymieniają w README.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 16 -->
+<section class="lesson" id="narzedzia" data-part="Część IV: Zaawansowane" data-title="Narzędzia i pierwszy projekt">
+  <div class="eyebrow">Lekcja 16 · Praktyka</div>
+  <h2>Narzędzia i pierwszy projekt</h2>
+  <p class="lead">Jak przejść od czytania do pisania i budowania prawdziwego kodu.</p>
+
+  <h3>Wymagania</h3>
+  <ul>
+    <li><strong>Linux x86-64 z AVX2</strong>, 16 GiB RAM (32 GiB do bootstrapu), ok. 10 GB dysku.</li>
+    <li><code>gcc</code>, <code>rustup</code>, Bash 4.4+, GNU coreutils 8.31+, <a href="https://bazel.build/install/bazelisk">Bazelisk</a> zainstalowany jako <code>bazel</code>.</li>
+  </ul>
+  <div class="box warn">
+    <strong class="t">Pracujesz na Macu?</strong>
+    Natywnie to nie zadziała. Najprościej wynająć serwer z Linuksem x86-64 w chmurze (z obsługą AVX2, co najmniej 32 GiB RAM do bootstrapu) i łączyć się przez SSH lub VS Code Remote. Emulacja x86 na Apple Silicon byłaby bardzo wolna.
+  </div>
+
+  <h3>Budowanie kompilatora</h3>
+<script type="text/x-code" data-lang="sh">
+git clone https://github.com/anthropics/rattle
+cd rattle/rattle
+(cd ../antt && rustup target add x86_64-unknown-linux-musl)
+./bootstrap.sh        # 4–6 godzin na 12 rdzeniach, wynik: build/rattle
+</script>
+  <p>Bootstrap buduje AnTT, potem AnTT uruchamia mały kompilator Rattle napisany w AnTT, a ten kompiluje prawdziwy kompilator. Kompilator przebudowuje się kilka razy, aż dwie ostatnie wersje są identyczne bajt w bajt.</p>
+
+  <h3>Pierwsze uruchomienie</h3>
+<script type="text/x-code" data-lang="sh">
+echo hello | bazel run //tests/programs/cat   # udowodnij program kopiujący wejście i uruchom go
+bazel test //tests/runner/stack:stack_test    # uruchom funkcje #[test]
+</script>
+
+  <h3>Struktura crate'a</h3>
+<script type="text/x-code" data-lang="sh" data-label="Struktura">
+moj_crate/
+├── src/          # kod i kontrakty (.rt; kod bez kontraktów może być w .rs)
+├── specs/        # definicje używane w kontraktach (AnTT)
+├── proofs/       # dowody (AnTT), w tym Invariants.antt
+├── lemmas/       # dowody do importu przez inne crate'y
+└── BUILD.bazel   # reguła rattle_library albo rattle_binary
+</script>
+<script type="text/x-code" data-lang="bazel" data-label="BUILD.bazel">
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "program",
+    deps = ["@rattle//library/std"],
+)
+</script>
+  <p>Korzeniem crate'a jest <code>src/main.rt</code> albo <code>src/lib.rt</code>. Żeby zrozumieć, co crate obiecuje, wystarczy przeczytać kontrakty i <code>specs/</code>. Dowodów czytać nie trzeba, bo sprawdza je AnTT.</p>
+
+  <h3>Przydatne polecenia i opcje</h3>
+  <table>
+    <tr><th>Polecenie / opcja</th><th>Do czego</th></tr>
+    <tr><td><code>bazel build //pakiet:nazwa</code></td><td>pełny build = pełna weryfikacja (build nie przejdzie, jeśli jakiś dowód nie działa)</td></tr>
+    <tr><td><code>bazel run //PAKIET:NAZWA.dev</code></td><td>szybkie sprawdzanie przyrostowe (bez werdyktu)</td></tr>
+    <tr><td><code>-- --only PREFIX</code></td><td>sprawdzanie tylko wybranych funkcji</td></tr>
+    <tr><td><code>rattle build --unproved --watch</code></td><td>najszybsza iteracja, bez dowodów i bez gwarancji</td></tr>
+    <tr><td><code>o3 = True</code></td><td>zoptymalizowany build wydaniowy</td></tr>
+    <tr><td><code>proved = False</code></td><td>pominięcie dowodów w regule</td></tr>
+  </table>
+
+  <h3>Praca z asystentem AI</h3>
+  <p>Repozytorium zawiera folder <a href="https://github.com/anthropics/rattle/tree/main/skills"><code>skills/</code></a> z dwoma skillami w formacie Agent Skills (jeden dla Rattle, jeden dla AnTT). Skopiuj je do folderu skilli swojego narzędzia, np. Claude Code, a asystent będzie lepiej pomagał przy kontraktach i dowodach.</p>
+
+  <div class="exercise quiz" data-answer="3">
+    <div class="ex-q">Chcesz szybko sprawdzić, czy kod się kompiluje i działa, bez czekania na dowody. Co wybierasz?</div>
+    <div class="options">
+      <button><code>bazel build</code> z <code>o3 = True</code></button>
+      <button>Usunięcie folderu <code>proofs/</code></button>
+      <button><code>bazel test //...</code></button>
+      <button><code>rattle build --unproved</code>, pamiętając, że taki build nie daje żadnych gwarancji</button>
+    </div>
+    <div class="feedback">To tryb do szybkiej iteracji. Do weryfikacji wracasz pełnym buildem albo celem <code>.dev</code>.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 17 -->
+<section class="lesson" id="dalej" data-part="Część IV: Zaawansowane" data-title="Co dalej? Źródła">
+  <div class="eyebrow">Lekcja 17 · Podsumowanie</div>
+  <h2>Co dalej? Źródła</h2>
+  <p class="lead">Gratulacje! Znasz już podstawowe pojęcia Rattle. Oto jak iść dalej.</p>
+
+  <h3>Proponowana ścieżka</h3>
+  <ol>
+    <li><strong>Pogłęb Rusta</strong>: <a href="https://doc.rust-lang.org/book/">The Rust Programming Language</a> (rozdziały 1–10 wystarczą na start). Ćwiczenia: <a href="https://github.com/rust-lang/rustlings">Rustlings</a>.</li>
+    <li><strong>Przeczytaj oficjalny przewodnik</strong>: <a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md">GUIDE.md</a>. Ten kurs w dużej mierze się na nim opiera.</li>
+    <li><strong>Poznaj AnTT</strong>: <a href="https://github.com/anthropics/rattle/blob/main/antt/docs/primer.md">primer.md</a>. Pomocne może być też podstawowe Lean, np. <a href="https://lean-lang.org/theorem_proving_in_lean4/">Theorem Proving in Lean 4</a>.</li>
+    <li><strong>Przejrzyj małe programy</strong>: <a href="https://github.com/anthropics/rattle/tree/main/rattle/tests/first_programs"><code>tests/first_programs</code></a> (bank, kółko i krzyżyk, gra w życie, labirynt…) i <a href="https://github.com/anthropics/rattle/tree/main/rattle/tests/programs"><code>tests/programs</code></a> (<code>separate</code>, <code>vec</code>, <code>cat</code>, <code>counter</code>).</li>
+    <li><strong>Zbuduj kompilator</strong> na Linuksie i uruchom <code>cat</code>.</li>
+    <li><strong>Napisz własną funkcję</strong> najpierw w dialekcie Rust, potem dodaj <code>ensures</code>, a na końcu dowód.</li>
+    <li><strong>Dla ambitnych</strong>: duże przykłady <a href="https://github.com/anthropics/rattle/tree/main/rattle/examples">exprc, zlib, ray_tracer</a>.</li>
+  </ol>
+
+  <h3>Źródła oficjalne</h3>
+  <ul>
+    <li><a href="https://github.com/anthropics/rattle">Repozytorium anthropics/rattle</a></li>
+    <li><a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md">Przewodnik (GUIDE.md)</a></li>
+    <li><a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/REFERENCE.md">Referencja (REFERENCE.md)</a></li>
+    <li><a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/BY_HAND.md">Ręczne dowody (BY_HAND.md)</a></li>
+    <li><a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md">Model zagrożeń</a></li>
+    <li><a href="https://github.com/anthropics/rattle/blob/main/antt/docs/primer.md">Primer AnTT</a></li>
+    <li><a href="https://github.com/anthropics/rattle/blob/main/rattle/tests/dialect/README.md">Dialekt Rust (README)</a></li>
+    <li><a href="https://github.com/anthropics/rattle/tree/main/skills">Skille dla asystentów AI</a></li>
+  </ul>
+
+  <h3>Artykuły</h3>
+  <ul>
+    <li><a href="https://www.systemdesign.academy/explained/anthropic-rattle">systemdesign.academy: co Rattle dowodzi, a czemu ufa</a></li>
+    <li><a href="https://xiaohu.ai/en/article/anthropic-rattle/">XiaoHu.AI</a></li>
+    <li><a href="https://officechai.com/ai/anthropic-releases-rattle-a-rust-like-language-built-to-prove-ai-written-code-is-correct/">OfficeChai</a></li>
+    <li><a href="https://claudefolio.com/blog/what-is-rattle-anthropic-rust-like-language">Claudefolio</a></li>
+  </ul>
+
+  <div class="box tip">
+    <strong class="t">Ściąga na koniec</strong>
+    <code>requires</code> obiecuje wywołujący · <code>ensures</code> obiecuje funkcja · <code>#[total]</code> = bez paniki i zawsze się kończy · klauzule to AnTT i nigdy się nie wykonują · <code>.old</code>/<code>.new</code> dla <code>&amp;mut</code>, <code>.now</code> dla <code>&amp;</code> · typy są domyślnie liniowe · operatory tworzą cele · <code>?</code> to dziura w dowodzie · niezmiennik + miara dla pętli · <code>--unproved</code> = zero gwarancji.
+  </div>
+</section>
+
+<footer class="site-foot">
+  Kurs nieoficjalny, przygotowany na podstawie dokumentacji z repozytorium <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> (Apache License 2.0, © 2026 Anthropic PBC). Fragmenty kodu oznaczone jako pochodzące z repozytorium są cytowane na tej licencji. Rattle to research preview: składnia może się zmieniać.
+</footer>
+
+</main>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>
